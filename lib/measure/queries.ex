@@ -127,11 +127,24 @@ defmodule Bonfire.Quantify.Measures.Queries do
 
   # defp page(q, %{limit: limit}, _), do: filter(q, limit: limit + 1)
 
-  def inc_quantity(id, amount) do
+  @doc """
+  Adds `amount` (negative to subtract) to the value of a measure, in one SQL update. Returns `{updated_rows, nil}`.
+
+  A subtraction that would take the value below zero is not applied (so `{0, nil}` is returned), unless `allow_negative: true` is given: the check is part of the update itself, so two processes taking the last of a quantity at once cannot both succeed.
+  """
+  def inc_quantity(id, amount, opts \\ []) do
     from(r in Measure,
       update: [inc: [has_numerical_value: ^amount]],
       where: r.id == ^id
     )
+    |> not_below_zero(amount, opts[:allow_negative])
     |> repo().update_all([])
   end
+
+  defp not_below_zero(q, _amount, true), do: q
+  defp not_below_zero(q, amount, _) when amount >= 0, do: q
+
+  # the value minus the amount is zero or more
+  defp not_below_zero(q, amount, _),
+    do: where(q, [r], r.has_numerical_value >= type(^(-amount), :float))
 end

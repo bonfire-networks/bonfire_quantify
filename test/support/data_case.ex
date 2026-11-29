@@ -22,7 +22,7 @@ defmodule Bonfire.Quantify.DataCase do
       import Ecto.Changeset
       import Ecto.Query
 
-      Bonfire.Common.Extend.quoted_import_if_enabled(Bonfire.Me.Fake)
+      unquote(Bonfire.Common.Extend.quoted_import_if_enabled(Bonfire.Me.Fake))
       # import Bonfire.Quantify.DataCase
 
       @moduletag :backend
