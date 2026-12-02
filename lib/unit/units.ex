@@ -77,6 +77,61 @@ defmodule Bonfire.Quantify.Units do
     end
   end
 
+  @doc """
+  Finds, or creates, the one unit of a currency, given its ISO 4217 code (a string or atom, in any case) or a `%Cldr.Currency{}`. The unit's symbol is the upper case code and its context is the fixed pointer for currencies (`Bonfire.Quantify.Currencies`). Its label is the currency's name: the struct's `name`, or the name found for the code. A unit made from free text with the same symbol is a different unit.
+  """
+  @spec get_or_create_currency(String.t() | atom | Cldr.Currency.t(), any()) ::
+          {:ok, Unit.t()} | {:error, any()}
+  def get_or_create_currency(currency, creator \\ nil)
+
+  def get_or_create_currency(%Cldr.Currency{code: code, name: name}, creator) do
+    find_or_create_currency(to_string(code), name, creator)
+  end
+
+  def get_or_create_currency(code, creator) do
+    with {:ok, code} <- Money.validate_currency(code) do
+      code = to_string(code)
+
+      # the name is only looked up when the unit does not exist yet
+      find_or_create_currency(code, nil, creator)
+    end
+  end
+
+  @doc "Whether the unit is the unit of a currency."
+  def currency?(%Unit{context_id: context_id}),
+    do: context_id == Bonfire.Quantify.Currencies.id()
+
+  defp find_or_create_currency(code, name, creator) do
+    context_id = Bonfire.Quantify.Currencies.id()
+
+    case one(symbol: code, context_id: context_id) do
+      {:ok, unit} ->
+        {:ok, unit}
+
+      {:error, :not_found} ->
+        case repo().insert(
+               Unit.create_currency_changeset(creator, code, name || currency_name(code))
+             ) do
+          {:ok, unit} ->
+            {:ok, unit}
+
+          {:error, %Ecto.Changeset{errors: [symbol: _]}} ->
+            # another process made it first
+            one(symbol: code, context_id: context_id)
+
+          {:error, e} ->
+            {:error, e}
+        end
+    end
+  end
+
+  defp currency_name(code) do
+    case Money.Currency.currency_for_code(code) do
+      {:ok, %{name: name}} when is_binary(name) -> name
+      _ -> code
+    end
+  end
+
   ## mutations
 
   @spec create(any(), attrs :: map) :: {:ok, Unit.t()} | {:error, Changeset.t()}

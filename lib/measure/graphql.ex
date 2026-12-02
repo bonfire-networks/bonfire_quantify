@@ -145,6 +145,14 @@ if Application.compile_env(:bonfire_api_graphql, :modularity) != :disabled and
       })
     end
 
+    def has_numerical_value_edge(%{has_numerical_value: %Decimal{} = value}, _, _info) do
+      {:ok, Decimal.to_float(value)}
+    end
+
+    def has_numerical_value_edge(%{has_numerical_value: value}, _, _info) do
+      {:ok, value}
+    end
+
     def has_unit_edge(%{unit_id: id}, _, info) do
       ResolveFields.run(%ResolveFields{
         module: __MODULE__,

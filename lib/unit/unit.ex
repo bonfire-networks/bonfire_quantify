@@ -49,6 +49,14 @@ defmodule Bonfire.Quantify.Unit do
     |> common_changeset()
   end
 
+  @doc "A unit for a currency: its symbol is the ISO 4217 code, and its context is the fixed pointer for currencies. Only this changeset can file a unit under that context."
+  def create_currency_changeset(creator, code, name) when is_binary(code) and is_binary(name) do
+    creator
+    |> create_changeset(%{label: name, symbol: code})
+    |> Changeset.put_change(:context_id, Bonfire.Quantify.Currencies.id())
+    |> Changeset.unique_constraint(:symbol, name: :measurement_unit_currency_symbol_index)
+  end
+
   def create_changeset(
         creator,
         %{id: _} = context,
@@ -73,7 +81,16 @@ defmodule Bonfire.Quantify.Unit do
 
   defp common_changeset(changeset) do
     changeset
+    |> refuse_currency_context()
     |> change_public()
     |> change_disabled()
+  end
+
+  defp refuse_currency_context(changeset) do
+    if Changeset.get_change(changeset, :context_id) == Bonfire.Quantify.Currencies.id() do
+      Changeset.add_error(changeset, :context_id, "is reserved for currencies")
+    else
+      changeset
+    end
   end
 end

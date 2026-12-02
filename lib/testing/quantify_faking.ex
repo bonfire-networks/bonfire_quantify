@@ -222,13 +222,22 @@ if Code.ensure_loaded?(Bonfire.API.GraphQL.Test.GraphQLFields) do
       )
     end
 
+    # a measure read from the database has an exact decimal value
     def assert_measure(%Measure{} = measure) do
-      assert_measure(Map.from_struct(measure))
+      assert_object(Map.from_struct(measure), :assert_measure,
+        has_numerical_value: &assert_decimal/1
+      )
     end
 
+    # a measure in an API response has a float value
     def assert_measure(measure) do
       assert_object(measure, :assert_measure, has_numerical_value: &assert_float/1)
     end
+
+    def assert_decimal(%Decimal{} = val), do: val
+
+    def assert_decimal(val),
+      do: ExUnit.Assertions.flunk("expected a Decimal, got: #{inspect(val)}")
 
     def assert_measure(%Measure{} = measure, %{} = measure2) do
       assert_measures_eq(measure, assert_measure(measure2))

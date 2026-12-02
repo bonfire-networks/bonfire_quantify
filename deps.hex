@@ -5,3 +5,5 @@ telemetry_poller = "~> 1.1"
 "~> 0.4"
 ~> 0.7"
 ~> 0.2"
+# 5.x is the last on ex_cldr; 6.x needs localize (see bonfire-app#1942). Needs decimal 3, which the app's deps.hex overrides
+ex_money = "~> 5.24"

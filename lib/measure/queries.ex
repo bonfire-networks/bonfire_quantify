@@ -133,6 +133,8 @@ defmodule Bonfire.Quantify.Measures.Queries do
   A subtraction that would take the value below zero is not applied (so `{0, nil}` is returned), unless `allow_negative: true` is given: the check is part of the update itself, so two processes taking the last of a quantity at once cannot both succeed.
   """
   def inc_quantity(id, amount, opts \\ []) do
+    amount = Measure.to_decimal(amount)
+
     from(r in Measure,
       update: [inc: [has_numerical_value: ^amount]],
       where: r.id == ^id
@@ -142,9 +144,13 @@ defmodule Bonfire.Quantify.Measures.Queries do
   end
 
   defp not_below_zero(q, _amount, true), do: q
-  defp not_below_zero(q, amount, _) when amount >= 0, do: q
 
-  # the value minus the amount is zero or more
-  defp not_below_zero(q, amount, _),
-    do: where(q, [r], r.has_numerical_value >= type(^(-amount), :float))
+  defp not_below_zero(q, amount, _) do
+    if Decimal.negative?(amount) do
+      # the value minus the amount is zero or more
+      where(q, [r], r.has_numerical_value >= type(^Decimal.negate(amount), :decimal))
+    else
+      q
+    end
+  end
 end

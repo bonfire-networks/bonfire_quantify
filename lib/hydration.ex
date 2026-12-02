@@ -22,6 +22,10 @@ defmodule Bonfire.Quantify.GraphQL.Hydration do
         ],
         has_unit: [
           resolve: &Bonfire.Quantify.Measures.GraphQL.has_unit_edge/3
+        ],
+        # stored as an exact decimal, and the API still returns a number
+        has_numerical_value: [
+          resolve: &Bonfire.Quantify.Measures.GraphQL.has_numerical_value_edge/3
         ]
       },
       measurement_query: %{

@@ -16,7 +16,8 @@ defmodule Bonfire.Quantify.Measure do
   # @type t :: %__MODULE__{}
 
   pointable_schema do
-    field(:has_numerical_value, :float)
+    # an exact decimal; floats and integers given by callers are cast to it
+    field(:has_numerical_value, :decimal)
 
     field(:is_public, :boolean, virtual: true)
     field(:published_at, :utc_datetime_usec)
@@ -32,6 +33,32 @@ defmodule Bonfire.Quantify.Measure do
 
   @required ~w(has_numerical_value)a
   @cast @required ++ ~w(unit_id)a
+
+  @doc "Casts an amount (a decimal, integer, float or numeric string) to a decimal. A float becomes the decimal of its shortest printed form, so `0.1` is exactly 0.1."
+  def to_decimal(%Decimal{} = amount), do: amount
+  def to_decimal(amount) when is_integer(amount), do: Decimal.new(amount)
+  def to_decimal(amount) when is_float(amount), do: Decimal.from_float(amount)
+
+  def to_decimal(amount) when is_binary(amount) do
+    case Decimal.parse(amount) do
+      {%Decimal{} = decimal, ""} -> decimal
+      _ -> raise ArgumentError, "not a valid amount: #{inspect(amount)}"
+    end
+  end
+
+  @doc """
+  A measure's value as text for display, without trailing zeros and without an exponent: `5.00` shows as "5" and `0.10` as "0.1". Takes a decimal, float or integer, and gives nil for nil.
+
+      iex> Bonfire.Quantify.Measure.display_value(Decimal.new("5.00"))
+      "5"
+      iex> Bonfire.Quantify.Measure.display_value(0.1)
+      "0.1"
+  """
+  def display_value(nil), do: nil
+
+  def display_value(value) do
+    value |> to_decimal() |> Decimal.normalize() |> Decimal.to_string(:normal)
+  end
 
   @doc "Copy the attributes of a measure required to create a new one."
   def copy(measure) do
