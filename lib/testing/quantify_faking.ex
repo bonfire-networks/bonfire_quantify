@@ -4,8 +4,6 @@ if Code.ensure_loaded?(Bonfire.API.GraphQL.Test.GraphQLFields) do
   defmodule Bonfire.Quantify.Test.Faking do
     @moduledoc false
 
-    import Bonfire.Quantify.Simulate
-
     # import ExUnit.Assertions
     import Bonfire.API.GraphQL.Test.GraphQLAssertions
     import Bonfire.API.GraphQL.Test.GraphQLFields

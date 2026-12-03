@@ -61,7 +61,7 @@ defmodule Bonfire.Quantify.Units do
   end
 
   def get_or_create(
-        %{canonical_url: id, label: label, symbol: symbol} = unit,
+        %{canonical_url: _id, label: label, symbol: symbol},
         user
       ) do
     # TODO: lookup by canonicalURL for federated units
@@ -195,22 +195,30 @@ defmodule Bonfire.Quantify.Units do
   end
 
   def ap_publish_activity(subject, activity_name, thing) do
-    ValueFlows.Util.Federation.ap_publish_activity(
-      subject,
-      activity_name,
-      :unit,
-      thing,
-      1,
-      []
-    )
+    if federation = Bonfire.Common.Extend.maybe_module(ValueFlows.Util.Federation) do
+      federation.ap_publish_activity(
+        subject,
+        activity_name,
+        :unit,
+        thing,
+        1,
+        []
+      )
+    else
+      {:error, :not_found}
+    end
   end
 
   def ap_receive_activity(creator, activity, object) do
-    ValueFlows.Util.Federation.ap_receive_activity(
-      creator,
-      activity,
-      object,
-      &create/2
-    )
+    if federation = Bonfire.Common.Extend.maybe_module(ValueFlows.Util.Federation) do
+      federation.ap_receive_activity(
+        creator,
+        activity,
+        object,
+        &create/2
+      )
+    else
+      {:error, :not_found}
+    end
   end
 end

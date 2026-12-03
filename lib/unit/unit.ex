@@ -8,7 +8,6 @@ defmodule Bonfire.Quantify.Unit do
   use Bonfire.Common.E
 
   alias Ecto.Changeset
-  alias Bonfire.Common.Utils
   alias Needle.Pointer
   @user Application.compile_env!(:bonfire, :user_schema)
 

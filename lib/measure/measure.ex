@@ -10,7 +10,6 @@ defmodule Bonfire.Quantify.Measure do
 
   alias Ecto.Changeset
   @user Application.compile_env!(:bonfire, :user_schema)
-  alias Bonfire.Common.Utils
   alias Bonfire.Quantify.Unit
 
   # @type t :: %__MODULE__{}

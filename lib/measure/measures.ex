@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 defmodule Bonfire.Quantify.Measures do
-  import Untangle
   alias Bonfire.Common.Utils
   alias Bonfire.Quantify.Measure
   alias Bonfire.Quantify.Unit
@@ -105,22 +104,30 @@ defmodule Bonfire.Quantify.Measures do
   # end
 
   def ap_publish_activity(subject, activity_name, thing) do
-    ValueFlows.Util.Federation.ap_publish_activity(
-      subject,
-      activity_name,
-      :measure,
-      thing,
-      2,
-      []
-    )
+    if federation = Bonfire.Common.Extend.maybe_module(ValueFlows.Util.Federation) do
+      federation.ap_publish_activity(
+        subject,
+        activity_name,
+        :measure,
+        thing,
+        2,
+        []
+      )
+    else
+      {:error, :not_found}
+    end
   end
 
   def ap_receive_activity(creator, activity, object) do
-    ValueFlows.Util.Federation.ap_receive_activity(
-      creator,
-      activity,
-      object,
-      &create/2
-    )
+    if federation = Bonfire.Common.Extend.maybe_module(ValueFlows.Util.Federation) do
+      federation.ap_receive_activity(
+        creator,
+        activity,
+        object,
+        &create/2
+      )
+    else
+      {:error, :not_found}
+    end
   end
 end
