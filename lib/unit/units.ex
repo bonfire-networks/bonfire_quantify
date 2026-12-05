@@ -6,7 +6,7 @@ defmodule Bonfire.Quantify.Units do
   alias Bonfire.Quantify.Units.Queries
 
   import Bonfire.Common.Config, only: [repo: 0]
-  @user Application.compile_env!(:bonfire, :user_schema)
+  # @user Application.compile_env!(:bonfire, :user_schema)
 
   @behaviour Bonfire.Federate.ActivityPub.FederationModules
   def federation_module, do: ["Unit", "om2:Unit"]

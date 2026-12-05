@@ -5,7 +5,7 @@ defmodule Bonfire.Quantify.Measures.Queries do
   alias Bonfire.Quantify.Measure
   alias Bonfire.Quantify.Unit
 
-  @user Application.compile_env!(:bonfire, :user_schema)
+  # @user Application.compile_env!(:bonfire, :user_schema)
   import Bonfire.Common.Config, only: [repo: 0]
 
   def query(Measure) do

@@ -7,7 +7,7 @@ defmodule Bonfire.Quantify.Measures do
 
   alias Bonfire.Quantify.Measures.Queries
 
-  @user Application.compile_env!(:bonfire, :user_schema)
+  # @user Application.compile_env!(:bonfire, :user_schema)
   import Bonfire.Common.Config, only: [repo: 0]
 
   @behaviour Bonfire.Federate.ActivityPub.FederationModules

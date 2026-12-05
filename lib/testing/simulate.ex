@@ -61,7 +61,9 @@ defmodule Bonfire.Quantify.Simulate do
     end
   end
 
-  def fake_measure!(user, %{id: _} = unit \\ nil, %{} = overrides \\ %{}) do
+  def fake_measure!(user, unit \\ nil, overrides \\ %{})
+
+  def fake_measure!(user, %{id: _} = unit, %{} = overrides) do
     {:ok, measure} = Measures.create(user, unit, measure(overrides))
     measure
   end

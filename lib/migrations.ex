@@ -6,7 +6,7 @@ defmodule Bonfire.Quantify.Migrations do
 
   alias Measurement
 
-  @user Application.compile_env!(:bonfire, :user_schema)
+  # @user Application.compile_env!(:bonfire, :user_schema)
   @unit_table Bonfire.Quantify.Unit.__schema__(:source)
   @measure_table Bonfire.Quantify.Measure.__schema__(:source)
 
