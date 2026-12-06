@@ -30,8 +30,6 @@ defmodule Bonfire.Quantify.DataCase do
   end
 
   setup tags do
-    import Bonfire.Common.Config, only: [repo: 0]
-
     Bonfire.Common.Test.Interactive.setup_test_repo(tags)
 
     :ok
