@@ -145,8 +145,13 @@ if Application.compile_env(:bonfire_api_graphql, :modularity) != :disabled and
       })
     end
 
+    # the `Decimal` scalar (from `Absinthe.Type.Custom`) serialises a Decimal as an exact string
     def has_numerical_value_edge(%{has_numerical_value: %Decimal{} = value}, _, _info) do
-      {:ok, Decimal.to_float(value)}
+      {:ok, value}
+    end
+
+    def has_numerical_value_edge(%{has_numerical_value: value}, _, _info) when is_number(value) do
+      {:ok, Decimal.new(to_string(value))}
     end
 
     def has_numerical_value_edge(%{has_numerical_value: value}, _, _info) do

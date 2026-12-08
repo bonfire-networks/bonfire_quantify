@@ -227,9 +227,9 @@ if Code.ensure_loaded?(Bonfire.API.GraphQL.Test.GraphQLFields) do
       )
     end
 
-    # a measure in an API response has a float value
+    # a measure in an API response has its value as a string (the `Decimal` scalar)
     def assert_measure(measure) do
-      assert_object(measure, :assert_measure, has_numerical_value: &assert_float/1)
+      assert_object(measure, :assert_measure, has_numerical_value: &assert_binary/1)
     end
 
     def assert_decimal(%Decimal{} = val), do: val
