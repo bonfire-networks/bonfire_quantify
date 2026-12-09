@@ -13,41 +13,6 @@
 # union UnitContext = Organisation | Community | Collection
 
 """
-Defines the unit of time measured in a temporal `Duration`.
-"""
-enum TimeUnit {
-	year
-	month
-	week
-	day
-	hour
-	minute
-	second
-}
-
-"""
-A `Duration` represents an interval between two `DateTime` values.
-"""
-type Duration {
-	"A number representing the duration, will be paired with a unit."
-	numericDuration: Decimal!
-
-	"A unit of measure."
-	unitType: TimeUnit!
-}
-
-"""
-Mutation input structure for defining time durations.
-"""
-input IDuration {
-	"A number representing the duration, will be paired with a unit."
-	numericDuration: Decimal!
-
-	"A unit of measure."
-	unitType: TimeUnit!
-}
-
-"""
 Defines a unit of measurement, along with its display symbol.
 From OM2 vocabulary.
 """
