@@ -31,8 +31,8 @@ defmodule Bonfire.Quantify.Currencies.Migration do
   def migrate_currencies(:down) do
     execute("DROP INDEX IF EXISTS #{@index}")
 
-    {:ok, id} = Needle.UID.dump(Currencies.id())
-    repo().delete_all(Ecto.Query.where(Needle.Pointer, id: ^id))
+    # the Pointer schema casts the id itself, so it takes the ULID string, not the dumped binary
+    repo().delete_all(Ecto.Query.where(Needle.Pointer, id: ^Currencies.id()))
 
     migrate_virtual(:down, Currencies)
   end
