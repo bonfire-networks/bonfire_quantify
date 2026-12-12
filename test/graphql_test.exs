@@ -41,21 +41,48 @@ defmodule Bonfire.Quantify.GraphQLTest do
     end
   end
 
-  describe "unitsPages" do
-    @tag :fixme
-    test "fetches a page of units" do
+  describe "units connection" do
+    test "first: 2 gives 2 edges, and after: endCursor gives the following ones" do
       user = fake_user!()
-      units = some(5, fn -> fake_unit!(user) end)
-      after_unit = List.first(units)
-
-      q = units_query()
+      mine = some(5, fn -> fake_unit!(user).id end)
       conn = user_conn(user)
-      vars = %{after: after_unit.id, limit: 2}
 
-      assert %{"edges" => fetched} = grumble_post_key(q, conn, :units_pages, vars)
+      all_ids = connection_node_ids(fetch_connection(conn, "units", %{first: 100}))
+      assert Enum.all?(mine, &(&1 in all_ids)), "control: all 5 are listed"
 
-      assert Enum.count(fetched) == 2
-      assert List.first(fetched)["id"] == after_unit.id
+      page1 = fetch_connection(conn, "units", %{first: 2})
+      assert [%{"cursor" => cursor}, _] = page1["edges"]
+      assert is_binary(cursor)
+      assert %{"hasNextPage" => true, "endCursor" => end_cursor} = page1["pageInfo"]
+      assert connection_node_ids(page1) == Enum.take(all_ids, 2)
+
+      page2 = fetch_connection(conn, "units", %{first: 2, after: end_cursor})
+      assert connection_node_ids(page2) == Enum.slice(all_ids, 2, 2)
+      assert page2["pageInfo"]["hasPreviousPage"] == true
+    end
+
+    test "totalCount counts only the units the user may see" do
+      user = fake_user!()
+      conn = user_conn(user)
+      before_count = fetch_connection(conn, "units", %{first: 1})["pageInfo"]["totalCount"]
+
+      _listed = some(3, fn -> fake_unit!(user) end)
+      _unpublished = unpublish!(fake_unit!(user))
+      deleted = fake_unit!(user)
+      assert {:ok, _} = Units.soft_delete(deleted)
+
+      page = fetch_connection(conn, "units", %{first: 100})
+      assert page["pageInfo"]["totalCount"] == before_count + 3
+      assert length(page["edges"]) == before_count + 3
+      refute deleted.id in connection_node_ids(page)
+    end
+
+    test "the unitsPages field is gone" do
+      user = fake_user!()
+      names = root_query_field_names(user_conn(user))
+      assert "units" in names, "control: the connection field is there"
+      assert "unit" in names, "control: other fields are listed"
+      refute "unitsPages" in names
     end
   end
 
@@ -128,22 +155,76 @@ defmodule Bonfire.Quantify.GraphQLTest do
     end
   end
 
-  describe "measuresPages" do
-    @tag :fixme
-    test "fetches a page of measures" do
+  describe "measures connection" do
+    test "first: 2 gives 2 edges, and after: endCursor gives the following ones" do
       user = fake_user!()
       unit = fake_unit!(user)
-      measures = some(5, fn -> fake_measure!(user, unit) end)
-      after_measure = List.first(measures)
-
-      q = measures_pages_query()
+      mine = some(5, fn -> fake_measure!(user, unit).id end)
       conn = user_conn(user)
-      vars = %{after: after_measure.id, limit: 2}
 
-      assert %{"edges" => fetched} = grumble_post_key(q, conn, :measures_pages, vars)
+      all_ids = connection_node_ids(fetch_connection(conn, "measures", %{first: 100}))
+      assert Enum.all?(mine, &(&1 in all_ids)), "control: all 5 are listed"
 
-      assert Enum.count(fetched) == 2
-      assert List.first(fetched)["id"] == after_measure.id
+      page1 = fetch_connection(conn, "measures", %{first: 2})
+      assert [%{"cursor" => cursor}, _] = page1["edges"]
+      assert is_binary(cursor)
+      assert %{"hasNextPage" => true, "endCursor" => end_cursor} = page1["pageInfo"]
+      assert connection_node_ids(page1) == Enum.take(all_ids, 2)
+
+      page2 = fetch_connection(conn, "measures", %{first: 2, after: end_cursor})
+      assert connection_node_ids(page2) == Enum.slice(all_ids, 2, 2)
+      assert page2["pageInfo"]["hasPreviousPage"] == true
     end
+
+    test "totalCount counts only the measures the user may see" do
+      user = fake_user!()
+      unit = fake_unit!(user)
+      conn = user_conn(user)
+      before_count = fetch_connection(conn, "measures", %{first: 1})["pageInfo"]["totalCount"]
+
+      _listed = some(3, fn -> fake_measure!(user, unit) end)
+      _unpublished = unpublish!(fake_measure!(user, unit))
+
+      page = fetch_connection(conn, "measures", %{first: 100})
+      assert page["pageInfo"]["totalCount"] == before_count + 3
+      assert length(page["edges"]) == before_count + 3
+    end
+
+    test "the measuresPages field is gone" do
+      user = fake_user!()
+      names = root_query_field_names(user_conn(user))
+      assert "measures" in names, "control: the connection field is there"
+      assert "measure" in names, "control: other fields are listed"
+      refute "measuresPages" in names
+    end
+  end
+
+  defp fetch_connection(conn, field, vars) do
+    query = """
+    query test($first: Int, $after: String, $last: Int, $before: String) {
+      #{field}(first: $first, after: $after, last: $last, before: $before) {
+        edges { cursor node { id } }
+        pageInfo { startCursor endCursor hasPreviousPage hasNextPage totalCount }
+      }
+    }
+    """
+
+    assert %{"data" => %{^field => connection}} =
+             gql_post_200(conn, %{query: query, variables: vars})
+
+    connection
+  end
+
+  # creating always publishes, so a thing the user may not see is made by clearing `published_at`
+  defp unpublish!(thing),
+    do: Bonfire.Common.Config.repo().update!(Ecto.Changeset.change(thing, published_at: nil))
+
+  defp connection_node_ids(%{"edges" => edges}), do: Enum.map(edges, & &1["node"]["id"])
+
+  defp root_query_field_names(conn) do
+    assert %{"data" => %{"__schema" => %{"queryType" => %{"fields" => fields}}}} =
+             gql_post_200(conn, %{query: "{ __schema { queryType { fields { name } } } }"})
+
+    Enum.map(fields, & &1["name"])
   end
 end

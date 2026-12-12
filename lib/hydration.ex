@@ -30,16 +30,13 @@ defmodule Bonfire.Quantify.GraphQL.Hydration do
       },
       measurement_query: %{
         units: [
-          resolve: &Bonfire.Quantify.Units.GraphQL.all_units/2
-        ],
-        units_pages: [
-          resolve: &Bonfire.Quantify.Units.GraphQL.units/2
+          resolve: &Bonfire.Quantify.Units.GraphQL.units_connection/2
         ],
         unit: [
           resolve: &Bonfire.Quantify.Units.GraphQL.unit/2
         ],
-        measures_pages: [
-          resolve: &Bonfire.Quantify.Measures.GraphQL.measures_pages/2
+        measures: [
+          resolve: &Bonfire.Quantify.Measures.GraphQL.measures_connection/2
         ],
         # all_measures: [
         #   resolve: &Bonfire.Quantify.Measures.GraphQL.all_measures/2

@@ -29,6 +29,7 @@ type Unit {
 
 	inScopeOf: AnyContext
 
+	# Bonfire-only
 	"""
 	Added for CommonsPub
 	"""
@@ -40,6 +41,7 @@ Semantic meaning for measurements: binds a quantity to its measurement unit.
 See http://www.qudt.org/pages/QUDToverviewPage.html
 """
 type Measure {
+	# Bonfire-only
 	id: ID!
 
 	"A number representing the quantity, will be paired with a unit."
@@ -48,6 +50,7 @@ type Measure {
 	"A unit of measure."
 	hasUnit: Unit!
 
+	# Bonfire-only
 	"""
 	Added for CommonsPub
 	"""
@@ -96,26 +99,55 @@ type UnitResponse {
 	unit: Unit
 }
 
-type UnitsPage {
-	page_info: PageInfo
-	edges: [Unit!]
-	totalCount: Int
+# removed: `UnitsPage` and `MeasuresPage`, the page types of `unitsPages` and `measuresPages`, which the `units` and `measures` connections replace
+# type UnitsPage {
+# 	page_info: PageInfo
+# 	edges: [Unit!]
+# 	totalCount: Int
+# }
+#
+# type MeasuresPage {
+# 	page_info: PageInfo
+# 	edges: [Measure!]
+# 	totalCount: Int
+# }
+
+"A page of units, as a Relay connection"
+type UnitConnection {
+	edges: [UnitEdge!]!
+	pageInfo: PageInfo!
 }
 
-type MeasuresPage {
-	page_info: PageInfo
-	edges: [Measure!]
-	totalCount: Int
+type UnitEdge {
+	cursor: String!
+	node: Unit!
+}
+
+"A page of measures, as a Relay connection"
+type MeasureConnection {
+	edges: [MeasureEdge!]!
+	pageInfo: PageInfo!
+}
+
+type MeasureEdge {
+	cursor: String!
+	node: Measure!
 }
 
 type MeasurementQuery {
 	unit(id: ID): Unit
-	units(start: ID, limit: Int): [Unit!]
-	unitsPages(limit: Int, before: [Cursor], after: [Cursor]): UnitsPage!
+	"Relay connection of the units the current user may see"
+	units(first: Int, after: String, last: Int, before: String): UnitConnection!
+	# removed: `unitsPages` and the `units(start, limit)` list, which the `units` connection replaces
+	# units(start: ID, limit: Int): [Unit!]
+	# unitsPages(limit: Int, before: [Cursor], after: [Cursor]): UnitsPage!
 
 	measure(id: ID): Measure
-	measures(start: ID, limit: Int): [Measure!]
-	measuresPages(limit: Int, before: [Cursor], after: [Cursor]): MeasuresPage!
+	"Relay connection of the measures the current user may see"
+	measures(first: Int, after: String, last: Int, before: String): MeasureConnection!
+	# removed: `measuresPages` and the `measures(start, limit)` list, which the `measures` connection replaces
+	# measures(start: ID, limit: Int): [Measure!]
+	# measuresPages(limit: Int, before: [Cursor], after: [Cursor]): MeasuresPage!
 }
 
 type MeasurementMutation {

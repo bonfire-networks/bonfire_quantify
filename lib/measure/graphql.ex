@@ -11,12 +11,14 @@ if Application.compile_env(:bonfire_api_graphql, :modularity) != :disabled and
     alias Bonfire.API.GraphQL.ResolveFields
     # ResolvePage,
     # ResolvePages,
-    alias Bonfire.API.GraphQL.ResolveRootPage
-    alias Bonfire.API.GraphQL.FetchPage
+    # TODO: unused since the `measuresPages` field was replaced by the `measures` connection
+    # alias Bonfire.API.GraphQL.ResolveRootPage
+    # alias Bonfire.API.GraphQL.FetchPage
     # FetchPages,
     alias Bonfire.API.GraphQL.FetchFields
     alias Bonfire.API.GraphQL.Fields
-    alias Bonfire.API.GraphQL.Page
+    # TODO: unused, its only user is the commented-out `page/5`
+    # alias Bonfire.API.GraphQL.Page
     alias Bonfire.API.GraphQL.Pagination
 
     alias Bonfire.Quantify.Measure
@@ -33,71 +35,60 @@ if Application.compile_env(:bonfire_api_graphql, :modularity) != :disabled and
       {:ok, Fields.new(fields, group_fn)}
     end
 
-    @doc """
-    Retrieves an Page of units according to various filters
-
-    Used by:
-    * GraphQL resolver single-parent resolution
-    """
-    def page(
-          cursor_fn,
-          page_opts,
-          base_filters \\ [],
-          data_filters \\ [],
-          count_filters \\ []
-        )
-
-    def page(
-          cursor_fn,
-          %{} = page_opts,
-          base_filters,
-          data_filters,
-          count_filters
-        ) do
-      base_q = Queries.query(Measure, base_filters)
-      data_q = Queries.filter(base_q, data_filters)
-      count_q = Queries.filter(base_q, count_filters)
-
-      with {:ok, [data, counts]} <-
-             repo().transact_many(all: data_q, count: count_q) do
-        {:ok, Page.new(data, counts, cursor_fn, page_opts)}
-      end
-    end
-
-    @doc """
-    Retrieves an Pages of units according to various filters
-
-    Used by:
-    * GraphQL resolver bulk resolution
-    """
-    def pages(
-          cursor_fn,
-          group_fn,
-          page_opts,
-          base_filters \\ [],
-          data_filters \\ [],
-          count_filters \\ []
-        )
-
-    def pages(
-          cursor_fn,
-          group_fn,
-          page_opts,
-          base_filters,
-          data_filters,
-          count_filters
-        ) do
-      Pagination.pages(
-        Queries,
-        Measure,
-        cursor_fn,
-        group_fn,
-        page_opts,
-        base_filters,
-        data_filters,
-        count_filters
-      )
-    end
+    # TODO: unused, no caller since the `measuresPages` field was replaced by the `measures` connection
+    # def page(
+    #       cursor_fn,
+    #       page_opts,
+    #       base_filters \\ [],
+    #       data_filters \\ [],
+    #       count_filters \\ []
+    #     )
+    #
+    # def page(
+    #       cursor_fn,
+    #       %{} = page_opts,
+    #       base_filters,
+    #       data_filters,
+    #       count_filters
+    #     ) do
+    #   base_q = Queries.query(Measure, base_filters)
+    #   data_q = Queries.filter(base_q, data_filters)
+    #   count_q = Queries.filter(base_q, count_filters)
+    #
+    #   with {:ok, [data, counts]} <-
+    #          repo().transact_many(all: data_q, count: count_q) do
+    #     {:ok, Page.new(data, counts, cursor_fn, page_opts)}
+    #   end
+    # end
+    #
+    # def pages(
+    #       cursor_fn,
+    #       group_fn,
+    #       page_opts,
+    #       base_filters \\ [],
+    #       data_filters \\ [],
+    #       count_filters \\ []
+    #     )
+    #
+    # def pages(
+    #       cursor_fn,
+    #       group_fn,
+    #       page_opts,
+    #       base_filters,
+    #       data_filters,
+    #       count_filters
+    #     ) do
+    #   Pagination.pages(
+    #     Queries,
+    #     Measure,
+    #     cursor_fn,
+    #     group_fn,
+    #     page_opts,
+    #     base_filters,
+    #     data_filters,
+    #     count_filters
+    #   )
+    # end
 
     # resolvers
 
@@ -110,17 +101,25 @@ if Application.compile_env(:bonfire_api_graphql, :modularity) != :disabled and
       })
     end
 
-    def measures_pages(page_opts, info) do
-      ResolveRootPage.run(%ResolveRootPage{
-        module: __MODULE__,
-        fetcher: :fetch_measures,
-        page_opts: page_opts,
-        info: info,
-        cursor_validators: [
-          &(is_integer(&1) and &1 >= 0),
-          &Needle.UID.cast/1
-        ]
-      })
+    # TODO: unused since the `measuresPages` field was replaced by the `measures` connection
+    # def measures_pages(page_opts, info) do
+    #   ResolveRootPage.run(%ResolveRootPage{
+    #     module: __MODULE__,
+    #     fetcher: :fetch_measures,
+    #     page_opts: page_opts,
+    #     info: info,
+    #     cursor_validators: [
+    #       &(is_integer(&1) and &1 >= 0),
+    #       &Needle.UID.cast/1
+    #     ]
+    #   })
+    # end
+
+    @doc "Resolves the `measures` Relay connection: one query per page, plus a count only when `pageInfo.totalCount` is requested. Only the measures the user may see are listed and counted."
+    def measures_connection(args, info) do
+      query = Queries.query(Measure, [:default, user: GraphQL.current_user(info)])
+
+      Pagination.connection_paginate_with_count(query, args, info)
     end
 
     # fetchers
@@ -134,16 +133,17 @@ if Application.compile_env(:bonfire_api_graphql, :modularity) != :disabled and
       ])
     end
 
-    def fetch_measures(page_opts, info) do
-      FetchPage.run(%FetchPage{
-        queries: Bonfire.Quantify.Measures.Queries,
-        query: Bonfire.Quantify.Measure,
-        cursor_fn: & &1.id,
-        page_opts: page_opts,
-        base_filters: [user: GraphQL.current_user(info)],
-        data_filters: [:default]
-      })
-    end
+    # TODO: unused since the `measuresPages` field was replaced by the `measures` connection
+    # def fetch_measures(page_opts, info) do
+    #   FetchPage.run(%FetchPage{
+    #     queries: Bonfire.Quantify.Measures.Queries,
+    #     query: Bonfire.Quantify.Measure,
+    #     cursor_fn: & &1.id,
+    #     page_opts: page_opts,
+    #     base_filters: [user: GraphQL.current_user(info)],
+    #     data_filters: [:default]
+    #   })
+    # end
 
     # the `Decimal` scalar (from `Absinthe.Type.Custom`) serialises a Decimal as an exact string
     def has_numerical_value_edge(%{has_numerical_value: %Decimal{} = value}, _, _info) do
