@@ -8,8 +8,9 @@ defmodule Bonfire.Quantify.Units do
   import Bonfire.Common.Config, only: [repo: 0]
   # @user Application.compile_env!(:bonfire, :user_schema)
 
-  @behaviour Bonfire.Federate.ActivityPub.FederationModules
-  def federation_module, do: ["Unit", "om2:Unit"]
+  # TODO: incoming federation is disabled until that of ValueFlows is refactored, as `ap_receive_activity/3` goes through `ValueFlows.Util.Federation`: not registered, so these types are handled like any other we do not model
+  # @behaviour Bonfire.Federate.ActivityPub.FederationModules
+  # def federation_module, do: ["Unit", "om2:Unit"]
 
   def cursor(), do: &[&1.id]
   def test_cursor(), do: &[&1["id"]]
